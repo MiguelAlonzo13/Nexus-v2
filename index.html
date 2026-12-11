@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>N.E.X.U.S. // V6</title>
+  <title>N.E.X.U.S. // V6.1</title>
 
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./favicon.png" />
@@ -372,7 +372,7 @@
 <body>
   <header>
     <div class="top-row">
-      <div class="brand">N.E.X.U.S. // V6</div>
+      <div class="brand">N.E.X.U.S. // V6.1</div>
       <button id="btnMute" title="Activar o silenciar voz">VOZ: ON</button>
     </div>
     <div class="nav-buttons">
@@ -661,7 +661,7 @@ Orden del usuario: ${text}` }] }
 
       try {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(config.geminiKey.trim())}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(config.geminiKey.trim())}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
