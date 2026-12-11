@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>N.E.X.U.S. // V6</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="N.E.X.U.S." />
+  <meta name="theme-color" content="#050811" />
+
+  <style>
+    :root {
+      --bg: #050811;
+      --panel: #0b1120;
+      --panel-2: #0f172a;
+      --border: #16324f;
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.14);
+      --green: #00e676;
+      --red: #ff5252;
+      --text: #e2f1ff;
+      --muted: #7f9bb8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
+    }
+
+    .nav-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      letter-spacing: 1.2px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover, button:active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    button.active {
+      border-color: var(--cyan);
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 16px 24px;
+      gap: 16px;
+    }
+
+    .core-wrapper {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px dashed rgba(0, 229, 255, 0.35);
+      animation: spin 24s linear infinite;
+    }
+
+    .ring-inner {
+      position: absolute;
+      inset: 15px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--cyan);
+      border-bottom-color: var(--cyan);
+      animation: spin-rev 8s linear infinite;
+    }
+
+    .orb {
+      width: 106px;
+      height: 106px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #00e5ff 0%, #005b7f 55%, #050811 100%);
+      box-shadow: 0 0 35px rgba(0, 229, 255, 0.45);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .core-wrapper.listening .orb {
+      transform: scale(1.08);
+      box-shadow: 0 0 55px rgba(0, 229, 255, 0.88);
+    }
+
+    .core-wrapper.thinking .orb {
+      animation: pulse 0.9s ease-in-out infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spin-rev { to { transform: rotate(-360deg); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.13); } }
+
+    .status-block {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    #guardStatus {
+      font-size: 0.8rem;
+      letter-spacing: 3px;
+      color: var(--muted);
+    }
+
+    #cloudStatus {
+      font-size: 0.75rem;
+      letter-spacing: 1.8px;
+      color: var(--muted);
+    }
+
+    #cloudStatus.ok { color: var(--green); }
+    #cloudStatus.err { color: var(--red); }
+    #cloudStatus.sync { color: var(--cyan); }
+
+    .chat-box {
+      width: 100%;
+      max-width: 580px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      max-width: 90%;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      color: var(--text);
+    }
+
+    .msg.nexus {
+      align-self: flex-start;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .input-bar {
+      width: 100%;
+      max-width: 580px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-bar input, select {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .input-bar input { flex: 1; }
+    .input-bar input:focus, select:focus { border-color: var(--cyan); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 15, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      font-size: 0.92rem;
+      letter-spacing: 2px;
+      color: var(--cyan);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.72rem;
+      letter-spacing: 1.2px;
+      color: var(--muted);
+    }
+
+    .field input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .field input:focus { border-color: var(--cyan); }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quick-add {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .quick-add select { padding: 8px 10px; font-size: 0.8rem; }
+    .quick-add input {
+      flex: 1;
+      min-width: 140px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .db-section h3 {
+      font-size: 0.76rem;
+      letter-spacing: 1.5px;
+      color: var(--cyan);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .db-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .db-list li {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .db-empty {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .del-btn {
+      padding: 3px 8px;
+      font-size: 0.7rem;
+      border-color: rgba(255, 82, 82, 0.4);
+      color: var(--red);
+    }
+
+    #testResult {
+      font-size: 0.78rem;
+      color: var(--muted);
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <div class="brand">N.E.X.U.S. // V6</div>
+      <button id="btnMute" title="Activar o silenciar voz">VOZ: ON</button>
+    </div>
+    <div class="nav-buttons">
+      <button id="btnGuard">GUARDIA</button>
+      <button id="btnMic">HABLAR</button>
+      <button id="btnSync">SINCRONIZAR</button>
+      <button id="btnFiles">ARCHIVOS</button>
+      <button id="btnConfig">CONFIG</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="core-wrapper" id="core" title="Tocar para hablar">
+      <div class="ring-outer"></div>
+      <div class="ring-inner"></div>
+      <div class="orb"></div>
+    </div>
+
+    <div class="status-block">
+      <div id="guardStatus">EN ESPERA</div>
+      <div id="cloudStatus">MODO LOCAL</div>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+      <div class="msg nexus">Núcleo V6 en línea, señor.</div>
+    </div>
+
+    <div class="input-bar">
+      <input type="text" id="textInput" placeholder="Escribe una orden..." autocomplete="off" />
+      <button id="btnSend">ENVIAR</button>
+    </div>
+  </main>
+
+  <!-- Modal Base de Datos -->
+  <div class="modal-backdrop" id="filesModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>BASE DE DATOS</h2>
+        <button id="closeFiles">X</button>
+      </div>
+      <div class="quick-add">
+        <select id="addCategory">
+          <option value="recordatorios">Recordatorio</option>
+          <option value="notas">Nota</option>
+          <option value="memoria">Memoria</option>
+        </select>
+        <input type="text" id="addText" placeholder="Nuevo registro..." />
+        <button id="btnQuickAdd" class="active">+</button>
+      </div>
+      <div class="db-section">
+        <h3>Recordatorios</h3>
+        <ul class="db-list" id="listReminders"></ul>
+      </div>
+      <div class="db-section">
+        <h3>Notas</h3>
+        <ul class="db-list" id="listNotes"></ul>
+      </div>
+      <div class="db-section">
+        <h3>Memoria Guardada</h3>
+        <ul class="db-list" id="listMemory"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Configuración -->
+  <div class="modal-backdrop" id="configModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>CONFIGURACIÓN</h2>
+        <button id="closeConfig">X</button>
+      </div>
+      <div class="field">
+        <label>GEMINI API KEY</label>
+        <input type="password" id="cfgGemini" placeholder="AIza... / AQ..." />
+      </div>
+      <div class="field">
+        <label>GOOGLE APPS SCRIPT URL (NUBE)</label>
+        <input type="url" id="cfgCloud" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label>ELEVENLABS API KEY (OPCIONAL)</label>
+        <input type="password" id="cfgElevenKey" placeholder="Opcional" />
+      </div>
+      <div class="field">
+        <label>ELEVENLABS VOICE ID</label>
+        <input type="text" id="cfgElevenVoice" placeholder="onwK4e9ZLuTAKqWW03F9" />
+      </div>
+      <div id="testResult"></div>
+      <div class="modal-actions">
+        <button id="btnTestCloud">PROBAR NUBE</button>
+        <button id="cancelConfig">CANCELAR</button>
+        <button id="saveConfig" class="active">GUARDAR</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'nexus_v6_config';
+    const LEGACY_KEY = 'nexus_v5_config';
+    const DB_KEY = 'nexus_v6_db';
+
+    let config = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY) || '{}');
+    let db = JSON.parse(localStorage.getItem(DB_KEY) || '{"recordatorios":[],"notas":[],"memoria":[]}');
+    let chatHistory = [];
+    let guardActive = false;
+    let muted = false;
+    let recognition = null;
+
+    const core = document.getElementById('core');
+    const guardStatus = document.getElementById('guardStatus');
+    const cloudStatus = document.getElementById('cloudStatus');
+    const chatBox = document.getElementById('chatBox');
+    const textInput = document.getElementById('textInput');
+    const btnGuard = document.getElementById('btnGuard');
+    const btnMic = document.getElementById('btnMic');
+    const btnSync = document.getElementById('btnSync');
+    const btnFiles = document.getElementById('btnFiles');
+    const btnConfig = document.getElementById('btnConfig');
+    const btnSend = document.getElementById('btnSend');
+    const btnMute = document.getElementById('btnMute');
+    const filesModal = document.getElementById('filesModal');
+    const configModal = document.getElementById('configModal');
+    const testResult = document.getElementById('testResult');
+
+    function setCloudStatus(text, type = '') {
+      cloudStatus.textContent = text;
+      cloudStatus.className = type;
+    }
+
+    function appendMessage(role, text) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
+    }
+
+    function saveLocalDB() {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      renderDB();
+    }
+
+    function normalizeList(arr) {
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .map(item => typeof item === 'string' ? item : (item?.text || item?.texto || item?.content || ''))
+        .filter(Boolean);
+    }
+
+    async function fetchCloudJSON(url) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}t=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow',
+          signal: controller.signal
+        });
+        const raw = await res.text();
+        let data;
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          throw new Error('Acceso bloqueado (pon "Cualquier persona")');
+        }
+        if (data.status === 'error') {
+          throw new Error(data.message || 'Error en Apps Script');
+        }
+        return data;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function syncFromCloud() {
+      const url = (config.cloudUrl || '').trim();
+      if (!url) {
+        setCloudStatus('MODO LOCAL', '');
+        return;
+      }
+
+      setCloudStatus('SINCRONIZANDO...', 'sync');
+      try {
+        const data = await fetchCloudJSON(url);
+        db.recordatorios = normalizeList(data.recordatorios || data.reminders);
+        db.notas = normalizeList(data.notas || data.notes);
+        db.memoria = normalizeList(data.memoria || data.memory);
+        saveLocalDB();
+        setCloudStatus('NUBE CONECTADA', 'ok');
+      } catch (err) {
+        console.error('Sync error:', err);
+        const msg = err.name === 'AbortError' ? 'TIEMPO AGOTADO' : err.message;
+        setCloudStatus(`ERROR: ${msg.toUpperCase()}`, 'err');
+      }
+    }
+
+    async function pushToCloud() {
+      const url = (config.cloudUrl || '').trim();
+      if (!url) return;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        await fetch(url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(db),
+          signal: controller.signal
+        });
+        setCloudStatus('NUBE CONECTADA', 'ok');
+      } catch (err) {
+        console.error('Push error:', err);
+        setCloudStatus('ERROR AL GUARDAR', 'err');
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function renderDB() {
+      const map = [
+        ['recordatorios', 'listReminders'],
+        ['notas', 'listNotes'],
+        ['memoria', 'listMemory']
+      ];
+
+      map.forEach(([key, elId]) => {
+        const ul = document.getElementById(elId);
+        ul.innerHTML = '';
+        if (!db[key].length) {
+          ul.innerHTML = '<li class="db-empty" style="border:none;background:none;padding:2px 0;">Sin registros</li>';
+          return;
+        }
+        db[key].forEach((item, idx) => {
+          const li = document.createElement('li');
+          const span = document.createElement('span');
+          span.textContent = item;
+          const del = document.createElement('button');
+          del.textContent = 'X';
+          del.className = 'del-btn';
+          del.onclick = () => {
+            db[key].splice(idx, 1);
+            saveLocalDB();
+            pushToCloud();
+          };
+          li.append(span, del);
+          ul.appendChild(li);
+        });
+      });
+    }
+
+    async function askNexus(promptText) {
+      const text = promptText.trim();
+      if (!text) return;
+
+      appendMessage('user', text);
+
+      if (!config.geminiKey) {
+        appendMessage('nexus', 'Falta tu Gemini API Key en CONFIG.');
+        return;
+      }
+
+      core.classList.add('thinking');
+      const pendingMsg = appendMessage('nexus', 'Procesando...');
+
+      const now = new Date().toLocaleString('es-SV', { dateStyle: 'full', timeStyle: 'short' });
+      const systemPrompt = `Eres N.E.X.U.S., un asistente personal inteligente, conciso y leal. Responde en español en máximo 2 o 3 frases directas.
+Fecha y hora actual: ${now}
+Base de datos actual:
+- Recordatorios: ${JSON.stringify(db.recordatorios)}
+- Notas: ${JSON.stringify(db.notas)}
+- Memoria: ${JSON.stringify(db.memoria)}
+
+Si el usuario pide guardar un recordatorio, nota o memoria, agrega al final:
+[SAVE:recordatorios:texto] o [SAVE:notas:texto] o [SAVE:memoria:texto]`;
+
+      const recent = chatHistory.slice(-6);
+      const contents = [
+        ...recent,
+        { role: 'user', parts: [{ text: `${systemPrompt}
+
+Orden del usuario: ${text}` }] }
+      ];
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(config.geminiKey.trim())}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents })
+          }
+        );
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'Error de Gemini API');
+
+        let reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sin respuesta.';
+        const saveRegex = /\[SAVE:(recordatorios|notas|memoria):([^\]]+)\]/gi;
+        let match;
+        let updated = false;
+
+        while ((match = saveRegex.exec(reply)) !== null) {
+          const cat = match[1].toLowerCase();
+          const val = match[2].trim();
+          if (db[cat] && val) {
+            db[cat].push(val);
+            updated = true;
+          }
+        }
+        reply = reply.replace(saveRegex, '').trim();
+
+        if (updated) {
+          saveLocalDB();
+          pushToCloud();
+        }
+
+        pendingMsg.textContent = reply;
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        chatHistory.push({ role: 'user', parts: [{ text }] });
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+
+        if (!muted) speak(reply);
+      } catch (err) {
+        console.error(err);
+        pendingMsg.textContent = `Error: ${err.message}`;
+      } finally {
+        core.classList.remove('thinking');
+      }
+    }
+
+    async function speak(text) {
+      if (config.elevenKey) {
+        try {
+          const voiceId = (config.elevenVoice || 'onwK4e9ZLuTAKqWW03F9').trim();
+          const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+            method: 'POST',
+            headers: {
+              'xi-api-key': config.elevenKey.trim(),
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' })
+          });
+          if (res.ok) {
+            const blob = await res.blob();
+            new Audio(URL.createObjectURL(blob)).play();
+            return;
+          }
+        } catch (e) {
+          console.warn('ElevenLabs fallback:', e);
+        }
+      }
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'es-ES';
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function startSingleListen() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        appendMessage('nexus', 'Tu navegador no soporta reconocimiento de voz.');
+        return;
+      }
+
+      if (guardActive) toggleGuard();
+
+      const rec = new SpeechRec();
+      rec.lang = 'es-ES';
+      rec.continuous = false;
+      rec.interimResults = false;
+
+      core.classList.add('listening');
+      btnMic.classList.add('active');
+      guardStatus.textContent = 'ESCUCHANDO...';
+
+      rec.onresult = (event) => {
+        const transcript = event.results[0][0].transcript.trim();
+        if (transcript) askNexus(transcript);
+      };
+
+      rec.onerror = () => {
+        guardStatus.textContent = 'EN ESPERA';
+      };
+
+      rec.onend = () => {
+        core.classList.remove('listening');
+        btnMic.classList.remove('active');
+        if (!guardActive) guardStatus.textContent = 'EN ESPERA';
+      };
+
+      try { rec.start(); } catch {}
+    }
+
+    function toggleGuard() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        appendMessage('nexus', 'Tu navegador no soporta modo guardia continuo.');
+        return;
+      }
+
+      if (guardActive) {
+        guardActive = false;
+        if (recognition) recognition.stop();
+        btnGuard.classList.remove('active');
+        core.classList.remove('listening');
+        guardStatus.textContent = 'EN ESPERA';
+        return;
+      }
+
+      guardActive = true;
+      btnGuard.classList.add('active');
+      core.classList.add('listening');
+      guardStatus.textContent = 'GUARDIA ("NEXUS")';
+
+      recognition = new SpeechRec();
+      recognition.lang = 'es-ES';
+      recognition.continuous = true;
+      recognition.interimResults = false;
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[event.results.length - 1][0].transcript.trim();
+        if (transcript.toLowerCase().includes('nexus')) {
+          const cleaned = transcript.replace(/nexus/gi, '').trim() || 'Hola';
+          askNexus(cleaned);
+        }
+      };
+
+      recognition.onend = () => {
+        if (guardActive) {
+          try { recognition.start(); } catch {}
+        }
+      };
+
+      try { recognition.start(); } catch {}
+    }
+
+    // Eventos
+    btnGuard.onclick = toggleGuard;
+    btnMic.onclick = startSingleListen;
+    core.onclick = startSingleListen;
+    btnSync.onclick = syncFromCloud;
+
+    btnMute.onclick = () => {
+      muted = !muted;
+      btnMute.textContent = muted ? 'VOZ: OFF' : 'VOZ: ON';
+      if (muted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    };
+
+    btnSend.onclick = () => {
+      askNexus(textInput.value);
+      textInput.value = '';
+    };
+
+    textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        askNexus(textInput.value);
+        textInput.value = '';
+      }
+    });
+
+    btnFiles.onclick = () => {
+      renderDB();
+      filesModal.classList.add('open');
+    };
+    document.getElementById('closeFiles').onclick = () => filesModal.classList.remove('open');
+
+    document.getElementById('btnQuickAdd').onclick = () => {
+      const cat = document.getElementById('addCategory').value;
+      const input = document.getElementById('addText');
+      const val = input.value.trim();
+      if (!val) return;
+      db[cat].push(val);
+      input.value = '';
+      saveLocalDB();
+      pushToCloud();
+    };
+
+    btnConfig.onclick = () => {
+      testResult.textContent = '';
+      document.getElementById('cfgGemini').value = config.geminiKey || '';
+      document.getElementById('cfgCloud').value = config.cloudUrl || '';
+      document.getElementById('cfgElevenKey').value = config.elevenKey || '';
+      document.getElementById('cfgElevenVoice').value = config.elevenVoice || 'onwK4e9ZLuTAKqWW03F9';
+      configModal.classList.add('open');
+    };
+
+    const closeCfg = () => configModal.classList.remove('open');
+    document.getElementById('closeConfig').onclick = closeCfg;
+    document.getElementById('cancelConfig').onclick = closeCfg;
+
+    document.getElementById('btnTestCloud').onclick = async () => {
+      const url = document.getElementById('cfgCloud').value.trim();
+      if (!url) {
+        testResult.style.color = 'var(--red)';
+        testResult.textContent = 'Pega una URL /exec primero.';
+        return;
+      }
+      testResult.style.color = 'var(--cyan)';
+      testResult.textContent = 'Probando conexión...';
+      try {
+        await fetchCloudJSON(url);
+        testResult.style.color = 'var(--green)';
+        testResult.textContent = 'Conexión válida (JSON OK). Pulsa GUARDAR.';
+      } catch (err) {
+        testResult.style.color = 'var(--red)';
+        testResult.textContent = err.name === 'AbortError' ? 'Tiempo agotado (12s).' : err.message;
+      }
+    };
+
+    document.getElementById('saveConfig').onclick = () => {
+      config = {
+        geminiKey: document.getElementById('cfgGemini').value.trim(),
+        cloudUrl: document.getElementById('cfgCloud').value.trim(),
+        elevenKey: document.getElementById('cfgElevenKey').value.trim(),
+        elevenVoice: document.getElementById('cfgElevenVoice').value.trim() || 'onwK4e9ZLuTAKqWW03F9'
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      closeCfg();
+      syncFromCloud();
+    };
+
+    renderDB();
+    if (config.cloudUrl) syncFromCloud();
+  </script>
+</body>
+</html>
